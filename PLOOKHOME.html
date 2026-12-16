@@ -1,0 +1,2813 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plook — Wishlist Organizer</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
+
+:root {
+  --cream:#F7F6F1;
+  --ink:#41443D;
+  --muted:#92948B;
+  --line:#E5E3DB;
+  --sage:#B7C9B0;
+  --pink:#E8C4CB;
+  --yellow:#E9D8A9;
+  --lavender:#CEC4DE;
+  --blue:#BCD0DC;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:var(--cream);
+  color:var(--ink);
+  font-family:'DM Sans',sans-serif;
+  transition:background .25s,color .25s;
+}
+
+header {
+  text-align:center;
+  padding:25px 20px 17px;
+}
+
+.logo {
+  font-family:'Playfair Display',serif;
+  font-size:37px;
+  letter-spacing:1px;
+  margin:0;
+}
+
+.subtitle {
+  color:var(--muted);
+  font-size:12px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  margin-top:4px;
+}
+
+.top-actions {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  margin-top:17px;
+  flex-wrap:wrap;
+}
+
+button,input,select,textarea { font:inherit; }
+button { cursor:pointer; }
+
+.add-button {
+  border:0;
+  background:#596653;
+  color:white;
+  border-radius:30px;
+  padding:11px 20px;
+  font-size:13px;
+}
+
+.add-button:hover { background:#424D3D; }
+
+.backup-button {
+  border:1px solid #DCDAD1;
+  background:transparent;
+  color:#65695E;
+  border-radius:30px;
+  padding:11px 16px;
+  font-size:12px;
+  transition:background .2s ease;
+}
+
+.backup-button:hover { background:#EAE8E0; }
+
+.stats {
+  display:flex;
+  justify-content:center;
+  gap:35px;
+  padding:13px 15px 22px;
+  color:var(--muted);
+  font-size:12px;
+  flex-wrap:wrap;
+}
+
+.stats strong {
+  color:var(--ink);
+  font-size:14px;
+  margin-left:4px;
+}
+
+.split {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  min-height:650px;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+}
+
+.zone {
+  min-width:0;
+  position:relative;
+  overflow:hidden;
+  padding:24px 20px 30px;
+}
+
+.zone:first-child {
+  border-right:1px solid #DCDAD1;
+  background:#F4F1E9;
+}
+
+.zone:last-child { background:#EFF2EB; }
+
+.zone-heading {
+  text-align:center;
+  position:relative;
+  z-index:2;
+}
+
+.zone-heading h2 {
+  font-family:'Playfair Display',serif;
+  font-size:27px;
+  font-weight:500;
+  margin:0;
+}
+
+.zone-heading p {
+  color:var(--muted);
+  font-size:12px;
+  margin:5px 0 0;
+}
+
+.zone-total {
+  font-size:12px;
+  color:#85877D;
+  margin-top:9px;
+}
+
+.colony {
+  position:relative;
+  width:100%;
+  height:520px;
+  margin:10px auto 0;
+  max-width:650px;
+}
+
+.empty {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  color:#A5A69D;
+  font-family:'Playfair Display',serif;
+  font-size:17px;
+  padding:30px;
+  pointer-events:none;
+}
+
+.bubble {
+  position:absolute;
+  border:0;
+  border-radius:50%;
+  padding:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  isolation:isolate;
+  color:#4B5047;
+  box-shadow:0 5px 17px #4A493514,inset 0 0 0 1px #FFFFFF65;
+  transition:box-shadow .3s ease,filter .3s ease;
+  animation:float 5s ease-in-out infinite;
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+.bubble.dragging {
+  cursor:grabbing;
+  z-index:100 !important;
+  animation:none !important;
+  filter:saturate(1.2);
+  box-shadow:0 14px 30px #4A493540;
+  transform:scale(1.06);
+}
+
+.bubble::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-2;
+  background:var(--bubble-colour);
+  opacity:var(--bubble-tint-opacity,1);
+  transition:transform .5s ease,filter .5s ease,opacity .25s ease;
+}
+
+.bubble.has-image::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background-image:var(--bubble-image);
+  background-size:cover;
+  background-position:center;
+  opacity:var(--bubble-image-opacity,.35);
+  mix-blend-mode:var(--bubble-image-blend,multiply);
+  transition:opacity .4s ease,transform .7s ease;
+}
+
+.bubble:hover {
+  box-shadow:0 10px 28px #4A49352B,inset 0 0 0 2px #FFFFFF90;
+  filter:saturate(1.12);
+  z-index:10;
+}
+
+.bubble:hover::before {
+  transform:scale(1.12);
+  filter:brightness(1.06);
+}
+
+.bubble:hover::after {
+  opacity:var(--bubble-image-hover-opacity,.48);
+  transform:scale(1.12);
+}
+
+.bubble-content {
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:86%;
+  max-height:86%;
+  text-align:center;
+  padding:0 2px;
+  overflow:hidden;
+  pointer-events:none;
+  text-shadow:0 1px 5px #FFFFFF70;
+}
+
+.bubble-name {
+  display:block;
+  font-weight:600;
+  line-height:1.08;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  max-width:100%;
+}
+
+.bubble-price {
+  display:block;
+  line-height:1.05;
+  margin-top:.28em;
+  opacity:.8;
+}
+
+.purchased .bubble { filter:saturate(.82); }
+
+
+
+@keyframes float {
+  0%,100% { transform:translateY(0) rotate(-1deg); }
+  50% { transform:translateY(-5px) rotate(1deg); }
+}
+
+.bubble.traveling {
+  position:fixed !important;
+  z-index:1000 !important;
+  margin:0;
+  animation:travelJelly .55s ease-in-out;
+  pointer-events:none;
+}
+
+@keyframes travelJelly {
+  0% { transform:scale(1); border-radius:50%; }
+  25% { transform:scale(1.12,.88); border-radius:46% 54% 52% 48%; }
+  55% { transform:scale(.92,1.1); border-radius:53% 47% 45% 55%; }
+  100% { transform:scale(1); border-radius:50%; }
+}
+
+.ripple {
+  position:fixed;
+  z-index:999;
+  pointer-events:none;
+  border:2px solid #A9BCA2;
+  border-radius:50%;
+  animation:ripple .8s ease-out forwards;
+}
+
+@keyframes ripple {
+  from { width:10px; height:10px; opacity:.8; }
+  to { width:190px; height:190px; opacity:0; }
+}
+
+footer {
+  text-align:center;
+  padding:14px;
+  color:var(--muted);
+  font-size:11px;
+}
+
+footer strong {
+  color:var(--ink);
+  font-weight:600;
+}
+
+.overlay {
+  position:fixed;
+  inset:0;
+  background:#34372F70;
+  z-index:2000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+
+.overlay.open { display:flex; }
+
+.modal {
+  width:100%;
+  max-width:440px;
+  max-height:90vh;
+  overflow-y:auto;
+  background:#FBFAF6;
+  border-radius:19px;
+  padding:26px;
+  box-shadow:0 20px 60px #0002;
+}
+
+.modal h3 {
+  font-family:'Playfair Display',serif;
+  font-size:25px;
+  font-weight:500;
+  margin:0 0 5px;
+}
+
+.modal-subtitle {
+  color:var(--muted);
+  font-size:12px;
+  margin-bottom:20px;
+}
+
+.field { margin-bottom:13px; }
+
+.field label {
+  display:block;
+  font-size:11px;
+  color:#777A70;
+  margin-bottom:6px;
+}
+
+.field input,.field select,.field textarea {
+  width:100%;
+  border:1px solid #E3E1D8;
+  background:white;
+  border-radius:9px;
+  padding:11px;
+  font-size:13px;
+  outline:none;
+  color:var(--ink);
+}
+
+.field input:focus,.field select:focus,.field textarea:focus {
+  border-color:#A6B49D;
+}
+
+.field textarea { resize:vertical; min-height:65px; }
+
+.colours {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+.colour-choice {
+  width:29px;
+  height:29px;
+  border-radius:50%;
+  border:2px solid transparent;
+  cursor:pointer;
+}
+
+.colour-choice.selected {
+  outline:2px solid #55594E;
+  outline-offset:3px;
+}
+
+.owned-choice {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:13px;
+  border:1px solid #E3E1D8;
+  border-radius:11px;
+  background:#F5F4EE;
+  cursor:pointer;
+  transition:background .2s,border-color .2s;
+}
+
+.owned-choice:has(input:checked) {
+  background:#EAF0E6;
+  border-color:#A6B49D;
+}
+
+.owned-choice input {
+  appearance:none;
+  width:19px;
+  height:19px;
+  flex-shrink:0;
+  border:1.5px solid #A5A99B;
+  border-radius:6px;
+  background:white;
+  margin:0;
+  cursor:pointer;
+  position:relative;
+}
+
+.owned-choice input:checked {
+  background:#596653;
+  border-color:#596653;
+}
+
+
+.owned-choice-text {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+}
+
+.owned-choice-text strong {
+  font-size:13px;
+  font-weight:600;
+  color:#4E5949;
+}
+
+.owned-choice-text small {
+  font-size:11px;
+  color:#85877D;
+}
+
+.modal-actions {
+  display:flex;
+  gap:9px;
+  margin-top:20px;
+}
+
+.primary,.secondary,.danger {
+  border:0;
+  border-radius:25px;
+  padding:11px 17px;
+  font-size:12px;
+}
+
+.primary { background:#596653; color:white; flex:1; }
+.secondary { background:#EAE8E0; color:#55594E; }
+.danger { background:#F3E3E2; color:#9B5B57; }
+
+.detail-price { font-size:20px; margin:8px 0; }
+
+.detail-notes {
+  color:#777A70;
+  font-size:13px;
+  line-height:1.5;
+  white-space:pre-wrap;
+  margin:13px 0;
+}
+
+.listing-link {
+  display:inline-block;
+  color:#596653;
+  font-size:13px;
+  margin:8px 0 15px;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+
+.purchase-button {
+  width:100%;
+  background:#596653;
+  color:white;
+  border:0;
+  padding:13px;
+  border-radius:30px;
+  font-size:13px;
+  margin-top:8px;
+}
+
+.purchase-button:hover,.primary:hover { background:#424D3D; }
+
+/* THEME EDITOR */
+
+.theme-modal {
+  max-width:620px;
+}
+
+.theme-intro {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+  margin-bottom:18px;
+}
+
+.theme-section {
+  margin-top:22px;
+}
+
+.theme-section-title {
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:11px;
+}
+
+.theme-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px 15px;
+}
+
+.theme-control {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:10px;
+  background:#F4F2EB;
+  border-radius:10px;
+}
+
+.theme-control label {
+  font-size:11px;
+  color:var(--ink);
+}
+
+.theme-input-row {
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+
+.theme-color-input {
+  width:35px;
+  height:32px;
+  flex-shrink:0;
+  border:0;
+  padding:0;
+  background:transparent;
+  cursor:pointer;
+}
+
+.theme-hex-input {
+  width:100%;
+  min-width:0;
+  border:1px solid #E3E1D8;
+  background:white;
+  color:#41443D;
+  border-radius:6px;
+  padding:7px;
+  font-size:11px;
+  text-transform:uppercase;
+}
+
+.theme-presets {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:9px;
+}
+
+.theme-preset {
+  border:1px solid #E3E1D8;
+  background:#F4F2EB;
+  border-radius:10px;
+  padding:9px;
+  text-align:left;
+  color:#41443D;
+  font-size:11px;
+}
+
+.theme-preset:hover {
+  border-color:#929A86;
+}
+
+.preset-swatches {
+  display:flex;
+  gap:4px;
+  margin-bottom:7px;
+}
+
+.preset-swatches span {
+  width:17px;
+  height:17px;
+  border-radius:50%;
+}
+
+.theme-saved-list {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.saved-theme {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px;
+  background:#F4F2EB;
+  border-radius:9px;
+}
+
+.saved-theme-name {
+  font-size:12px;
+  font-weight:600;
+}
+
+.saved-theme-actions {
+  display:flex;
+  gap:5px;
+}
+
+.tiny-button {
+  border:0;
+  background:#E4E2D9;
+  color:#55594E;
+  border-radius:20px;
+  padding:7px 10px;
+  font-size:10px;
+}
+
+.theme-bottom-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:18px;
+}
+
+.theme-bottom-actions button {
+  flex:1;
+  min-width:100px;
+}
+
+.theme-name-input {
+  width:100%;
+  padding:11px;
+  border:1px solid #E3E1D8;
+  border-radius:9px;
+  font-size:13px;
+  margin-top:10px;
+}
+
+.theme-preview {
+  border-radius:12px;
+  padding:13px;
+  margin-top:15px;
+  border:1px solid #E3E1D8;
+}
+
+.theme-preview-title {
+  font-family:'Playfair Display',serif;
+  font-size:18px;
+  margin-bottom:8px;
+}
+
+.theme-preview-bubbles {
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+
+.theme-preview-bubble {
+  width:40px;
+  height:40px;
+  border-radius:50%;
+}
+
+@media (max-width:650px) {
+  header { padding-top:20px; }
+  .logo { font-size:32px; }
+  .stats { gap:12px 22px; }
+  .split { grid-template-columns:1fr; }
+  .zone { min-height:440px; padding:22px 12px; }
+  .zone:first-child {
+    border-right:0;
+    border-bottom:1px solid #DCDAD1;
+  }
+  .colony { height:350px; }
+  .zone-heading h2 { font-size:25px; }
+  .bubble-name { font-size:12px; }
+  .theme-grid { grid-template-columns:1fr; }
+  .theme-presets { grid-template-columns:repeat(2,1fr); }
+}
+
+.bubble-opacity-row { display:flex; align-items:center; gap:12px; }
+.bubble-opacity-input { flex:1; min-width:0; accent-color:#7D8D74; }
+.bubble-opacity-value { min-width:42px; text-align:right; font-size:12px; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1 class="logo">plook.</h1>
+  <div class="subtitle">sorted so neat and tidy! how pretty!</div>
+
+  <div class="top-actions">
+    <button class="add-button" onclick="openAdd()">＋ Add an item</button>
+    <button class="backup-button" onclick="exportBackup()">↓ Export Wishlist</button>
+    <button class="backup-button" onclick="document.getElementById('importFile').click()">↑ Import Wishlist</button>
+    <button class="backup-button" onclick="openThemeEditor()">◐ Themes</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importBackup(event)">
+    <input type="file" id="themeImportFile" accept=".json,application/json" hidden onchange="importTheme(event)">
+  </div>
+</header>
+
+<div class="stats">
+  <span>On my wishlist <strong id="wishlistCount">0</strong></span>
+  <span>Already purchased <strong id="ownedCount">0</strong></span>
+  <span>Wishlist value <strong id="wishlistValue">$0</strong></span>
+  <span>Already spent <strong id="ownedValue">$0</strong></span>
+</div>
+
+<main class="split">
+  <section class="zone">
+    <div class="zone-heading">
+      <h2>I want</h2>
+      <p>Things I'm dreaming of</p>
+      <div class="zone-total" id="wantTotal">0 items · $0</div>
+    </div>
+    <div class="colony" id="wantColony">
+      <div class="empty" id="wantEmpty">Your future home starts here.</div>
+    </div>
+  </section>
+
+  <section class="zone purchased">
+    <div class="zone-heading">
+      <h2>I have</h2>
+      <p>Things that are already mine</p>
+      <div class="zone-total" id="haveTotal">0 items · $0</div>
+    </div>
+    <div class="colony" id="haveColony">
+      <div class="empty" id="haveEmpty">Look how far you've come.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Home net worth: <strong id="homeNetWorth">$0.00</strong>
+</footer>
+
+<!-- ADD ITEM MODAL -->
+
+<div class="overlay" id="addOverlay" onclick="outsideClose(event,'addOverlay')">
+  <div class="modal">
+    <h3>Add to my Plook</h3>
+    <div class="modal-subtitle">Add something to your wishlist collection.</div>
+
+    <form id="itemForm" onsubmit="saveItem(event)">
+      <div class="field">
+        <label for="itemName">Item name *</label>
+        <input id="itemName" required maxlength="55" placeholder="e.g. Vintage green armchair">
+      </div>
+
+      <div class="field">
+        <label for="itemPrice">Price (CAD) *</label>
+        <input id="itemPrice" type="number" min="0" step="0.01" required placeholder="e.g. 249.99">
+      </div>
+
+      <div class="field">
+        <label for="itemCategory">Category</label>
+        <select id="itemCategory">
+          <option>Furniture</option>
+          <option>Decor</option>
+          <option>Lighting</option>
+          <option>Kitchen</option>
+          <option>Bedroom</option>
+          <option>Bathroom</option>
+          <option>Technology</option>
+          <option>Art</option>
+          <option>Other</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Bubble colour</label>
+        <div class="colours" id="colourChoices">
+          <button type="button" class="colour-choice selected" data-index="0" style="background:#B7C9B0" aria-label="Bubble colour 1"></button>
+          <button type="button" class="colour-choice" data-index="1" style="background:#E8C4CB" aria-label="Bubble colour 2"></button>
+          <button type="button" class="colour-choice" data-index="2" style="background:#E9D8A9" aria-label="Bubble colour 3"></button>
+          <button type="button" class="colour-choice" data-index="3" style="background:#CEC4DE" aria-label="Bubble colour 4"></button>
+          <button type="button" class="colour-choice" data-index="4" style="background:#BCD0DC" aria-label="Bubble colour 5"></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Collection status</label>
+        <label class="owned-choice" for="itemOwned">
+          <input type="checkbox" id="itemOwned">
+          <span class="owned-choice-text">
+            <strong>I already own this</strong>
+            <small>Add directly to my purchased collection.</small>
+          </span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label for="itemImage">Image URL (optional)</label>
+        <input id="itemImage" type="url" placeholder="https://...">
+        <small style="color:#999;font-size:10px;">Paste a direct image or GIF link. It will appear in the bubble background.</small>
+      </div>
+
+      <div class="field">
+        <label for="itemLink">Product listing / website URL (optional)</label>
+        <input id="itemLink" type="url" placeholder="https://...">
+        <small style="color:#999;font-size:10px;">Link to the exact item listing so you can visit it later.</small>
+      </div>
+
+      <div class="field">
+        <label for="itemNotes">Notes (optional)</label>
+        <textarea id="itemNotes" placeholder="Size, details, where it would go..."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="secondary" onclick="closeModal('addOverlay')">Cancel</button>
+        <button class="primary" type="submit" id="submitItemButton">Add to wishlist</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- THEME EDITOR MODAL -->
+
+<div class="overlay" id="themeOverlay" onclick="outsideClose(event,'themeOverlay')">
+  <div class="modal theme-modal">
+
+    <h3>Appearance</h3>
+    <div class="theme-intro">
+      Customize every part of your Plook. Changes appear immediately and are saved automatically.
+    </div>
+
+    <div class="theme-section">
+      <div class="theme-section-title">Theme presets</div>
+      <div class="theme-presets" id="themePresets"></div>
+    </div>
+
+    <div class="theme-preview" id="themePreview">
+      <div class="theme-preview-title">Plook</div>
+      <div style="font-size:11px;margin-bottom:10px;">add shit, buy shit, manage shit</div>
+      <div class="theme-preview-bubbles" id="themePreviewBubbles"></div>
+      <div style="margin-top:10px">
+        <span id="themePreviewButton" style="display:inline-block;padding:7px 14px;border-radius:20px;font-size:11px">Add an item</span>
+      </div>
+    </div>
+
+    <div class="theme-section">
+      <div class="theme-section-title">Page & backgrounds</div>
+      <div class="theme-grid" id="backgroundControls"></div>
+    </div>
+
+    <div class="theme-section">
+      <div class="theme-section-title">Text & typography</div>
+      <div class="theme-grid" id="textControls"></div>
+    </div>
+
+    <div class="theme-section">
+      <div class="theme-section-title">Buttons & interactions</div>
+      <div class="theme-grid" id="buttonControls"></div>
+    </div>
+
+    <div class="theme-section">
+      <div class="theme-section-title">Forms & modals</div>
+      <div class="theme-grid" id="formControls"></div>
+    </div>
+
+    <div class="theme-section">
+      <div class="theme-section-title">Bubbles & decoration</div>
+      <div class="theme-grid" id="bubbleControls"></div>
+    </div>
+
+    <div class="theme-section">
+      <div class="theme-section-title">Saved themes</div>
+      <div class="theme-saved-list" id="savedThemesList"></div>
+      <input class="theme-name-input" id="themeNameInput" placeholder="Name your theme...">
+      <button class="primary" style="width:100%;margin-top:8px" onclick="saveNamedTheme()">＋ Save current theme</button>
+    </div>
+
+    <div class="theme-bottom-actions">
+      <button class="secondary" onclick="randomizeTheme()">Randomize</button>
+      <button class="secondary" onclick="resetTheme()">Reset defaults</button>
+      <button class="secondary" onclick="exportTheme()">↓ Export theme</button>
+      <button class="secondary" onclick="document.getElementById('themeImportFile').click()">↑ Import theme</button>
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeModal('themeOverlay')">Close</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ITEM DETAILS MODAL -->
+
+<div class="overlay" id="detailOverlay" onclick="outsideClose(event,'detailOverlay')">
+  <div class="modal" id="detailContent"></div>
+</div>
+
+<script>
+/* =================================
+   STORAGE AND INITIALIZATION
+================================= */
+
+const STORAGE_KEY = 'nest-registry-v2';
+const THEME_KEY = 'nest-custom-theme-v1';
+const SAVED_THEMES_KEY = 'nest-saved-themes-v1';
+
+let items = [];
+let selectedColour = '#B7C9B0';
+let selectedColourIndex = 0;
+let editingItemId = null;
+const BUBBLE_PALETTE_KEYS = [
+  'bubbleSage','bubblePink','bubbleYellow','bubbleLavender','bubbleBlue'
+];
+
+const defaultTheme = {
+  page:'#F7F6F1',
+  want:'#F4F1E9',
+  have:'#EFF2EB',
+  modal:'#FBFAF6',
+  input:'#FFFFFF',
+  border:'#E5E3DB',
+  fieldBorder:'#E3E1D8',
+  ink:'#41443D',
+  muted:'#92948B',
+  zoneMuted:'#85877D',
+  empty:'#A5A69D',
+  primary:'#596653',
+  primaryHover:'#424D3D',
+  secondary:'#EAE8E0',
+  secondaryText:'#55594E',
+  danger:'#F3E3E2',
+  dangerText:'#9B5B57',
+  link:'#596653',
+  overlay:'#34372F',
+  fieldLabel:'#777A70',
+  ownedBg:'#F5F4EE',
+  ownedSelected:'#EAF0E6',
+  ownedBorder:'#A6B49D',
+  ownedText:'#4E5949',
+  placeholder:'#999999',
+  shadow:'#000000',
+  ripple:'#A9BCA2',
+  bubbleShadow:'#4A4935',
+  bubbleText:'#4B5047',
+  bubbleOpacity:100,
+  bubbleBorderColor:'#FFFFFF',
+  bubbleBorderWidth:0,
+  bubbleBorderStyle:'solid',
+  bubbleSage:'#B7C9B0',
+  bubblePink:'#E8C4CB',
+  bubbleYellow:'#E9D8A9',
+  bubbleLavender:'#CEC4DE',
+  bubbleBlue:'#BCD0DC'
+};
+
+let currentTheme = {...defaultTheme};
+let savedThemes = [];
+
+const themeGroups = {
+  backgroundControls:[
+    ['page','Main page background'],
+    ['want','Wishlist background'],
+    ['have','Purchased background'],
+    ['modal','Modal background'],
+    ['input','Input backgrounds'],
+    ['border','Borders and dividers']
+  ],
+  textControls:[
+    ['ink','Main text'],
+    ['muted','Secondary text'],
+    ['zoneMuted','Section totals'],
+    ['empty','Empty state text'],
+    ['fieldLabel','Form labels'],
+    ['placeholder','Placeholder text']
+  ],
+  buttonControls:[
+    ['primary','Primary buttons'],
+    ['primaryHover','Button hover'],
+    ['secondary','Secondary buttons'],
+    ['secondaryText','Secondary button text'],
+    ['danger','Danger buttons'],
+    ['dangerText','Danger button text'],
+    ['link','Links'],
+    ['ripple','Ripple effect']
+  ],
+  formControls:[
+    ['fieldBorder','Input borders'],
+    ['ownedBg','Ownership checkbox background'],
+    ['ownedSelected','Selected checkbox background'],
+    ['ownedBorder','Selected checkbox border'],
+    ['ownedText','Ownership label'],
+    ['overlay','Modal overlay'],
+    ['shadow','Modal shadow']
+  ],
+  bubbleControls:[
+    ['bubbleSage','Bubble colour 1'],
+    ['bubblePink','Bubble colour 2'],
+    ['bubbleYellow','Bubble colour 3'],
+    ['bubbleLavender','Bubble colour 4'],
+    ['bubbleBlue','Bubble colour 5'],
+    ['bubbleText','Bubble text'],
+    ['bubbleShadow','Bubble shadow'],
+    ['bubbleBorderColor','Bubble border colour']
+  ]
+};
+
+const presets = [
+  {
+    name:'Original',
+    colors:{...defaultTheme}
+  },
+  {
+    name:'Dark',
+    colors:{
+      ...defaultTheme,
+      page:'#20231F',want:'#292D27',have:'#252C27',
+      modal:'#30352E',input:'#252923',border:'#42473F',
+      fieldBorder:'#50564B',ink:'#E8E8DF',muted:'#A3A69A',
+      zoneMuted:'#A3A69A',empty:'#777E72',
+      primary:'#82977B',primaryHover:'#65775E',
+      secondary:'#454A40',secondaryText:'#E8E8DF',
+      danger:'#503B39',dangerText:'#E9B9B4',
+      link:'#B7C9B0',overlay:'#11150F',
+      fieldLabel:'#C1C5B9',ownedBg:'#292F28',
+      ownedSelected:'#374637',ownedBorder:'#82977B',
+      ownedText:'#D3E0CE',placeholder:'#858B7F',
+      shadow:'#000000',ripple:'#82977B',
+      bubbleShadow:'#000000',
+      bubbleSage:'#82977B',bubblePink:'#B98591',
+      bubbleYellow:'#C4AE72',bubbleLavender:'#9585B5',
+      bubbleBlue:'#789EAF'
+    }
+  },
+  {
+    name:'Rose',
+    colors:{
+      ...defaultTheme,
+      page:'#F8ECEB',want:'#F5E2E1',have:'#F1E9E8',
+      modal:'#FFF8F6',input:'#FFFFFF',border:'#E8D1D0',
+      fieldBorder:'#E5C9C9',ink:'#704C54',muted:'#A77F83',
+      zoneMuted:'#A77F83',empty:'#B99597',
+      primary:'#A96F7C',primaryHover:'#8D5967',
+      secondary:'#F0DADB',secondaryText:'#704C54',
+      danger:'#F4D9D9',dangerText:'#9B5B57',
+      link:'#A96F7C',overlay:'#684A50',
+      fieldLabel:'#946C72',ownedBg:'#F7E7E5',
+      ownedSelected:'#EFD4D4',ownedBorder:'#C99BA0',
+      ownedText:'#875B65',ripple:'#D49AA5',
+      bubbleSage:'#B9CDBA',bubblePink:'#E5AEB7',
+      bubbleYellow:'#EAD5AC',bubbleLavender:'#D6BCE0',
+      bubbleBlue:'#B6D0DC'
+    }
+  },
+  {
+    name:'Lavender',
+    colors:{
+      ...defaultTheme,
+      page:'#F0EDF6',want:'#EAE6F1',have:'#E9EDF1',
+      modal:'#F9F7FC',input:'#FFFFFF',border:'#DCD5E8',
+      fieldBorder:'#DAD3E5',ink:'#514663',muted:'#9286A5',
+      zoneMuted:'#9286A5',empty:'#A69CB6',
+      primary:'#79678F',primaryHover:'#625175',
+      secondary:'#E4DDEC',secondaryText:'#514663',
+      danger:'#F0DEDF',dangerText:'#97656A',
+      link:'#79678F',overlay:'#40384B',
+      fieldLabel:'#786B8B',ownedBg:'#EAE6F0',
+      ownedSelected:'#DCD3E8',ownedBorder:'#A99ABF',
+      ownedText:'#625175',ripple:'#A99ABF',
+      bubbleSage:'#B8CBB9',bubblePink:'#E5C0D1',
+      bubbleYellow:'#E9D9B2',bubbleLavender:'#BDAED8',
+      bubbleBlue:'#B8CDDF'
+    }
+  },
+  {
+    name:'Sage',
+    colors:{
+      ...defaultTheme,
+      page:'#EAF0E8',want:'#E2EBDD',have:'#DCE7DE',
+      modal:'#F6F9F3',input:'#FFFFFF',border:'#D1DDCE',
+      fieldBorder:'#CFDCCB',ink:'#435343',muted:'#82927D',
+      zoneMuted:'#82927D',empty:'#9BAA95',
+      primary:'#627D60',primaryHover:'#4B664A',
+      secondary:'#DCE7D9',secondaryText:'#435343',
+      danger:'#F0DFD9',dangerText:'#98645B',
+      link:'#627D60',overlay:'#344735',
+      fieldLabel:'#647960',ownedBg:'#E1EBDD',
+      ownedSelected:'#CFDFC9',ownedBorder:'#91AA8A',
+      ownedText:'#4E684B',ripple:'#A8BEA2',
+      bubbleSage:'#9FB99C',bubblePink:'#E4BEC4',
+      bubbleYellow:'#E5D6A6',bubbleLavender:'#C5BDD9',
+      bubbleBlue:'#B1C9D0'
+    }
+  },
+  {
+    name:'Midnight',
+    colors:{
+      ...defaultTheme,
+      page:'#191D2A',want:'#22283A',have:'#202B32',
+      modal:'#292F40',input:'#1D2333',border:'#41485B',
+      fieldBorder:'#4A5268',ink:'#E1E5F4',muted:'#9BA6C0',
+      zoneMuted:'#9BA6C0',empty:'#7F8AA6',
+      primary:'#7585B9',primaryHover:'#5E70A5',
+      secondary:'#394159',secondaryText:'#E1E5F4',
+      danger:'#543B49',dangerText:'#E9B5C5',
+      link:'#A9B9E5',overlay:'#090D19',
+      fieldLabel:'#B8C2D8',ownedBg:'#242B3D',
+      ownedSelected:'#303C51',ownedBorder:'#7585B9',
+      ownedText:'#D2DBF1',placeholder:'#78849E',
+      ripple:'#7585B9',
+      bubbleSage:'#819E91',bubblePink:'#B985A0',
+      bubbleYellow:'#BCA76D',bubbleLavender:'#9788C1',
+      bubbleBlue:'#789DBA'
+    }
+  }
+];
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+  if (Array.isArray(saved)) {
+    items = saved.map(item => ({
+      id:String(item.id || crypto.randomUUID()),
+      name:String(item.name || 'Untitled item'),
+      price:Math.max(0,Number(item.price) || 0),
+      category:String(item.category || 'Other'),
+      colour:safeColour(item.colour,defaultTheme.bubbleSage),
+      image:safeUrl(item.image),
+      link:safeUrl(item.link),
+      notes:String(item.notes || ''),
+      purchased:Boolean(item.purchased)
+    }));
+  }
+} catch(e) {
+  items = [];
+}
+
+try {
+  const savedTheme = JSON.parse(localStorage.getItem(THEME_KEY) || 'null');
+
+  if (savedTheme && savedTheme.colors) {
+    currentTheme = validateTheme(savedTheme.colors);
+  } else if (savedTheme) {
+    currentTheme = validateTheme(savedTheme);
+  }
+} catch(e) {
+  currentTheme = {...defaultTheme};
+}
+
+// Convert older saved bubble colours into stable palette-slot assignments.
+items.forEach(item => {
+  const savedIndex = Number(item.colourIndex);
+  let index = Number.isInteger(savedIndex) && savedIndex >= 0 && savedIndex < BUBBLE_PALETTE_KEYS.length
+    ? savedIndex
+    : BUBBLE_PALETTE_KEYS.findIndex(key =>
+        String(currentTheme[key]).toUpperCase() === String(item.colour).toUpperCase()
+      );
+  if (index < 0) {
+    index = BUBBLE_PALETTE_KEYS.findIndex(key =>
+      String(defaultTheme[key]).toUpperCase() === String(item.colour).toUpperCase()
+    );
+  }
+  if (index < 0) index = 0;
+  item.colourIndex = index;
+  item.colour = currentTheme[BUBBLE_PALETTE_KEYS[index]];
+});
+selectedColourIndex = 0;
+selectedColour = currentTheme[BUBBLE_PALETTE_KEYS[selectedColourIndex]];
+
+try {
+  const stored = JSON.parse(localStorage.getItem(SAVED_THEMES_KEY) || '[]');
+  if (Array.isArray(stored)) savedThemes = stored;
+} catch(e) {
+  savedThemes = [];
+}
+
+/* =================================
+   GENERAL HELPERS
+================================= */
+
+function safeUrl(value) {
+  if (!value || typeof value !== 'string') return '';
+  try {
+    const url = new URL(value);
+    return ['http:','https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function safeColour(value,fallback) {
+  return typeof value === 'string' &&
+    /^#[0-9A-Fa-f]{6}$/.test(value) ? value : fallback;
+}
+
+function validateTheme(colors) {
+  const result = {...defaultTheme};
+
+  Object.keys(defaultTheme).forEach(key => {
+    if (key === 'bubbleOpacity') {
+      const opacity = Number(colors[key]);
+      result[key] = Number.isFinite(opacity) ? Math.max(0,Math.min(100,opacity)) : defaultTheme[key];
+    } else if (key === 'bubbleBorderWidth') {
+      const width = Number(colors[key]);
+      result[key] = Number.isFinite(width) ? Math.max(0,Math.min(8,width)) : defaultTheme[key];
+    } else if (key === 'bubbleBorderStyle') {
+      result[key] = ['solid','dashed','dotted','double'].includes(colors[key]) ? colors[key] : defaultTheme[key];
+    } else {
+      result[key] = safeColour(colors[key],defaultTheme[key]);
+    }
+  });
+
+  return result;
+}
+
+function persist() {
+  const cleanItems = items.map(
+    ({id,name,price,category,colour,colourIndex,image,link,notes,purchased}) =>
+    ({id,name,price,category,colour,colourIndex,image,link,notes,purchased})
+  );
+
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(cleanItems));
+}
+
+function money(value) {
+  return new Intl.NumberFormat('en-CA',{
+    style:'currency',
+    currency:'CAD',
+    maximumFractionDigits:2
+  }).format(value);
+}
+
+/* =================================
+   THEME SYSTEM
+================================= */
+
+function applyTheme(colors,save=true) {
+  // Bubble colours are linked to stable palette slots, not old hex values.
+  currentTheme = validateTheme(colors);
+  selectedColour = currentTheme[BUBBLE_PALETTE_KEYS[selectedColourIndex]];
+  items.forEach(item => {
+    const index = Number.isInteger(item.colourIndex) ? item.colourIndex : 0;
+    item.colourIndex = Math.max(0,Math.min(BUBBLE_PALETTE_KEYS.length-1,index));
+    item.colour = currentTheme[BUBBLE_PALETTE_KEYS[item.colourIndex]];
+  });
+  persist();
+
+  const t = currentTheme;
+
+  const css = `
+    body {
+      background:${t.page} !important;
+      color:${t.ink} !important;
+    }
+
+    header { background:${t.page} !important; }
+
+    .logo,.zone-heading h2 { color:${t.ink} !important; }
+
+    .subtitle,.stats,.zone-heading p,.zone-total,
+    footer,.modal-subtitle {
+      color:${t.muted} !important;
+    }
+
+    .stats strong,footer strong { color:${t.ink} !important; }
+
+    .split {
+      border-color:${t.border} !important;
+    }
+
+    .zone:first-child {
+      background:${t.want} !important;
+      border-color:${t.border} !important;
+    }
+
+    .zone:last-child { background:${t.have} !important; }
+
+    .empty { color:${t.empty} !important; }
+
+    .add-button,.primary,.purchase-button {
+      background:${t.primary} !important;
+      color:${t.input} !important;
+    }
+
+    .add-button:hover,.primary:hover,.purchase-button:hover {
+      background:${t.primaryHover} !important;
+    }
+
+    .backup-button {
+      border-color:${t.border} !important;
+      color:${t.ink} !important;
+      background:transparent !important;
+    }
+
+    .backup-button:hover { background:${t.secondary} !important; }
+
+    .modal {
+      background:${t.modal} !important;
+      color:${t.ink} !important;
+      box-shadow:0 20px 60px ${t.shadow}30 !important;
+    }
+
+    .modal h3 { color:${t.ink} !important; }
+
+    .overlay { background:${t.overlay}B8 !important; }
+
+    .field label { color:${t.fieldLabel} !important; }
+
+    .field input,.field select,.field textarea {
+      background:${t.input} !important;
+      color:${t.ink} !important;
+      border-color:${t.fieldBorder} !important;
+    }
+
+    .field input::placeholder,.field textarea::placeholder {
+      color:${t.placeholder} !important;
+    }
+
+    .field input:focus,.field select:focus,.field textarea:focus {
+      border-color:${t.primary} !important;
+    }
+
+    .owned-choice {
+      background:${t.ownedBg} !important;
+      border-color:${t.fieldBorder} !important;
+    }
+
+    .owned-choice:has(input:checked) {
+      background:${t.ownedSelected} !important;
+      border-color:${t.ownedBorder} !important;
+    }
+
+    .owned-choice-text strong { color:${t.ownedText} !important; }
+    .owned-choice-text small { color:${t.muted} !important; }
+
+    .owned-choice input:checked {
+      background:${t.primary} !important;
+      border-color:${t.primary} !important;
+    }
+
+    .secondary {
+      background:${t.secondary} !important;
+      color:${t.secondaryText} !important;
+    }
+
+    .danger {
+      background:${t.danger} !important;
+      color:${t.dangerText} !important;
+    }
+
+    .detail-price,.detail-notes { color:${t.ink} !important; }
+
+    .listing-link { color:${t.link} !important; }
+
+    .ripple { border-color:${t.ripple} !important; }
+
+    .theme-control {
+      background:${t.want} !important;
+    }
+
+    .theme-control label { color:${t.ink} !important; }
+
+    .theme-hex-input {
+      background:${t.input} !important;
+      color:${t.ink} !important;
+      border-color:${t.fieldBorder} !important;
+    }
+
+    .theme-preset,.saved-theme {
+      background:${t.want} !important;
+      color:${t.ink} !important;
+      border-color:${t.border} !important;
+    }
+
+    .tiny-button {
+      background:${t.secondary} !important;
+      color:${t.secondaryText} !important;
+    }
+
+    .theme-name-input {
+      background:${t.input} !important;
+      color:${t.ink} !important;
+      border-color:${t.fieldBorder} !important;
+    }
+
+    .theme-preview {
+      background:${t.page} !important;
+      color:${t.ink} !important;
+      border-color:${t.border} !important;
+    }
+
+    .theme-preview-title { color:${t.ink} !important; }
+
+    .colour-choice.selected {
+      outline-color:${t.primary} !important;
+    }
+
+    .bubble {
+      color:${t.bubbleText} !important;
+      border:${t.bubbleBorderWidth}px ${t.bubbleBorderStyle} ${t.bubbleBorderColor} !important;
+      box-shadow:0 5px 17px ${t.bubbleShadow}14,inset 0 0 0 1px #FFFFFF65;
+    }
+
+    /* Apply the chosen text colour directly to both lines inside each bubble.
+       Child-level rules prevent button/browser defaults from overriding it. */
+    .bubble .bubble-content,
+    .bubble .bubble-name,
+    .bubble .bubble-price {
+      color:${t.bubbleText} !important;
+    }
+  `;
+
+  let style = document.getElementById('activeThemeStyles');
+
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'activeThemeStyles';
+    document.head.appendChild(style);
+  }
+
+  style.textContent = css;
+
+  // Update bubbles already on screen without rebuilding their layout or
+  // interrupting the drag/physics behaviour.
+  items.forEach(item => {
+    const bubble = document.querySelector(
+      `.bubble[data-id="${CSS.escape(item.id)}"]`
+    );
+    if (bubble) {
+      bubble.style.setProperty('--bubble-colour', currentTheme[BUBBLE_PALETTE_KEYS[item.colourIndex ?? 0]]);
+      const tintOpacity = currentTheme.bubbleOpacity / 100;
+      bubble.style.setProperty('--bubble-tint-opacity',String(tintOpacity));
+      bubble.style.setProperty('--bubble-image-opacity',tintOpacity === 0 ? '1' : '.35');
+      bubble.style.setProperty('--bubble-image-hover-opacity',tintOpacity === 0 ? '1' : '.48');
+      bubble.style.setProperty('--bubble-image-blend',tintOpacity === 0 ? 'normal' : 'multiply');
+      bubble.style.setProperty('color', currentTheme.bubbleText, 'important');
+      bubble.querySelectorAll('.bubble-content,.bubble-name,.bubble-price').forEach(node => {
+        node.style.setProperty('color', currentTheme.bubbleText, 'important');
+      });
+    }
+  });
+
+  updateBubbleColourOptions();
+  updateColourSelection();
+  const opacityInput = document.querySelector('.bubble-opacity-input');
+  const opacityValue = document.querySelector('.bubble-opacity-value');
+  if (opacityInput) opacityInput.value = currentTheme.bubbleOpacity;
+  if (opacityValue) opacityValue.textContent = `${currentTheme.bubbleOpacity}%`;
+  const borderWidthInput = document.querySelector('.bubble-border-width-input');
+  const borderWidthValue = document.querySelector('.bubble-border-width-value');
+  const borderStyleInput = document.querySelector('.bubble-border-style-input');
+  if (borderWidthInput) borderWidthInput.value = currentTheme.bubbleBorderWidth;
+  if (borderWidthValue) borderWidthValue.textContent = `${currentTheme.bubbleBorderWidth}px`;
+  if (borderStyleInput) borderStyleInput.value = currentTheme.bubbleBorderStyle;
+  updateThemePreview();
+
+  if (save) {
+    localStorage.setItem(THEME_KEY,JSON.stringify({
+      name:'Current theme',
+      colors:currentTheme
+    }));
+  }
+}
+
+function updateBubbleColourOptions() {
+  document.querySelectorAll('.colour-choice').forEach(button => {
+    const index = Number(button.dataset.index);
+    const key = BUBBLE_PALETTE_KEYS[index];
+    if (!key) return;
+    const colour = currentTheme[key];
+    button.dataset.colour = colour;
+    button.style.background = colour;
+  });
+  selectedColour = currentTheme[BUBBLE_PALETTE_KEYS[selectedColourIndex]];
+}
+
+function updateThemePreview() {
+  const t = currentTheme;
+  const preview = document.getElementById('themePreview');
+
+  if (!preview) return;
+
+  preview.style.background = t.page;
+  preview.style.color = t.ink;
+  preview.style.borderColor = t.border;
+
+  const title = preview.querySelector('.theme-preview-title');
+  title.style.color = t.ink;
+
+  const bubbles = document.getElementById('themePreviewBubbles');
+  bubbles.replaceChildren();
+
+  ['bubbleSage','bubblePink','bubbleYellow',
+   'bubbleLavender','bubbleBlue'].forEach(key => {
+    const bubble = document.createElement('div');
+    bubble.className = 'theme-preview-bubble';
+    bubble.style.background = `color-mix(in srgb, ${t[key]} ${t.bubbleOpacity}%, transparent)`;
+    bubble.style.border = `${t.bubbleBorderWidth}px ${t.bubbleBorderStyle} ${t.bubbleBorderColor}`;
+    bubble.style.display = 'flex';
+    bubble.style.alignItems = 'center';
+    bubble.style.justifyContent = 'center';
+    bubble.style.color = t.bubbleText;
+    bubble.style.fontSize = '8px';
+    bubble.style.fontWeight = '600';
+    bubble.textContent = 'Item';
+    bubbles.appendChild(bubble);
+  });
+
+  const button = document.getElementById('themePreviewButton');
+  button.style.background = t.primary;
+  button.style.color = t.input;
+}
+
+function renderThemeControls() {
+  Object.entries(themeGroups).forEach(([containerId,fields]) => {
+    const container = document.getElementById(containerId);
+    container.replaceChildren();
+
+    fields.forEach(([key,label]) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'theme-control';
+
+      const heading = document.createElement('label');
+      heading.textContent = label;
+
+      const row = document.createElement('div');
+      row.className = 'theme-input-row';
+
+      const color = document.createElement('input');
+      color.type = 'color';
+      color.className = 'theme-color-input';
+      color.value = currentTheme[key];
+      color.setAttribute('aria-label',label+' colour');
+
+      const hex = document.createElement('input');
+      hex.type = 'text';
+      hex.className = 'theme-hex-input';
+      hex.value = currentTheme[key];
+      hex.maxLength = 7;
+      hex.setAttribute('aria-label',label+' hex code');
+
+      color.addEventListener('input',() => {
+        hex.value = color.value.toUpperCase();
+        changeThemeColour(key,color.value);
+      });
+
+      hex.addEventListener('change',() => {
+        if (/^#[0-9A-Fa-f]{6}$/.test(hex.value.trim())) {
+          const value = hex.value.trim().toUpperCase();
+          color.value = value;
+          changeThemeColour(key,value);
+        } else {
+          hex.value = currentTheme[key];
+        }
+      });
+
+      row.append(color,hex);
+      wrapper.append(heading,row);
+      container.append(wrapper);
+    });
+
+    if (containerId === 'bubbleControls') {
+      const opacityWrapper = document.createElement('div');
+      opacityWrapper.className = 'theme-control bubble-opacity-control';
+
+      const opacityHeading = document.createElement('label');
+      opacityHeading.textContent = 'Bubble colour opacity';
+
+      const opacityRow = document.createElement('div');
+      opacityRow.className = 'theme-input-row bubble-opacity-row';
+
+      const opacity = document.createElement('input');
+      opacity.type = 'range';
+      opacity.min = '0';
+      opacity.max = '100';
+      opacity.step = '1';
+      opacity.className = 'bubble-opacity-input';
+      opacity.value = currentTheme.bubbleOpacity;
+      opacity.setAttribute('aria-label','Bubble colour opacity');
+
+      const opacityValue = document.createElement('span');
+      opacityValue.className = 'bubble-opacity-value';
+      opacityValue.textContent = `${currentTheme.bubbleOpacity}%`;
+
+      opacity.addEventListener('input',() => {
+        const nextTheme = {...currentTheme,bubbleOpacity:Number(opacity.value)};
+        opacityValue.textContent = `${opacity.value}%`;
+        applyTheme(nextTheme);
+      });
+
+      opacityRow.append(opacity,opacityValue);
+      opacityWrapper.append(opacityHeading,opacityRow);
+      container.append(opacityWrapper);
+
+      const borderWidthWrapper = document.createElement('div');
+      borderWidthWrapper.className = 'theme-control bubble-border-width-control';
+      const borderWidthHeading = document.createElement('label');
+      borderWidthHeading.textContent = 'Bubble border thickness';
+      const borderWidthRow = document.createElement('div');
+      borderWidthRow.className = 'theme-input-row bubble-opacity-row';
+      const borderWidth = document.createElement('input');
+      borderWidth.type = 'range';
+      borderWidth.min = '0';
+      borderWidth.max = '8';
+      borderWidth.step = '1';
+      borderWidth.value = currentTheme.bubbleBorderWidth;
+      borderWidth.className = 'bubble-border-width-input';
+      borderWidth.setAttribute('aria-label','Bubble border thickness');
+      const borderWidthValue = document.createElement('span');
+      borderWidthValue.className = 'bubble-border-width-value';
+      borderWidthValue.textContent = `${currentTheme.bubbleBorderWidth}px`;
+      borderWidth.addEventListener('input',() => {
+        borderWidthValue.textContent = `${borderWidth.value}px`;
+        applyTheme({...currentTheme,bubbleBorderWidth:Number(borderWidth.value)});
+      });
+      borderWidthRow.append(borderWidth,borderWidthValue);
+      borderWidthWrapper.append(borderWidthHeading,borderWidthRow);
+      container.append(borderWidthWrapper);
+
+      const borderStyleWrapper = document.createElement('div');
+      borderStyleWrapper.className = 'theme-control bubble-border-style-control';
+      const borderStyleHeading = document.createElement('label');
+      borderStyleHeading.textContent = 'Bubble border style';
+      const borderStyleSelect = document.createElement('select');
+      borderStyleSelect.className = 'theme-hex-input bubble-border-style-input';
+      [['solid','Solid'],['dashed','Dashed'],['dotted','Dotted'],['double','Double']].forEach(([value,label]) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        borderStyleSelect.append(option);
+      });
+      borderStyleSelect.value = currentTheme.bubbleBorderStyle;
+      borderStyleSelect.addEventListener('change',() => {
+        applyTheme({...currentTheme,bubbleBorderStyle:borderStyleSelect.value});
+      });
+      borderStyleWrapper.append(borderStyleHeading,borderStyleSelect);
+      container.append(borderStyleWrapper);
+    }
+  });
+}
+
+function changeThemeColour(key,value) {
+  // Do not mutate currentTheme before applyTheme runs: it needs the old
+  // palette to identify and remap bubbles that use the edited colour.
+  const nextTheme = {
+    ...currentTheme,
+    [key]:value.toUpperCase()
+  };
+
+  applyTheme(nextTheme);
+
+  const control = document.querySelectorAll('.theme-control');
+
+  control.forEach(wrapper => {
+    const hex = wrapper.querySelector('.theme-hex-input');
+    const color = wrapper.querySelector('.theme-color-input');
+
+    if (hex && color && hex.value.toUpperCase() === value.toUpperCase()) {
+      hex.value = value.toUpperCase();
+    }
+  });
+}
+
+function renderPresets() {
+  const container = document.getElementById('themePresets');
+  container.replaceChildren();
+
+  presets.forEach(preset => {
+    const button = document.createElement('button');
+    button.className = 'theme-preset';
+
+    const swatches = document.createElement('div');
+    swatches.className = 'preset-swatches';
+
+    [preset.colors.page,preset.colors.primary,
+     preset.colors.bubblePink,preset.colors.bubbleSage].forEach(colour => {
+      const dot = document.createElement('span');
+      dot.style.background = colour;
+      swatches.append(dot);
+    });
+
+    const name = document.createElement('div');
+    name.textContent = preset.name;
+
+    button.append(swatches,name);
+
+    button.addEventListener('click',() => {
+      if (confirm('Apply the '+preset.name+' theme?')) {
+        applyTheme(preset.colors);
+        renderThemeControls();
+      }
+    });
+
+    container.append(button);
+  });
+}
+
+function renderSavedThemes() {
+  const container = document.getElementById('savedThemesList');
+  container.replaceChildren();
+
+  if (!savedThemes.length) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-size:11px;color:var(--muted);padding:8px';
+    empty.textContent = 'No saved themes yet.';
+    container.append(empty);
+    return;
+  }
+
+  savedThemes.forEach((theme,index) => {
+    const row = document.createElement('div');
+    row.className = 'saved-theme';
+
+    const name = document.createElement('span');
+    name.className = 'saved-theme-name';
+    name.textContent = theme.name;
+
+    const actions = document.createElement('div');
+    actions.className = 'saved-theme-actions';
+
+    const apply = document.createElement('button');
+    apply.className = 'tiny-button';
+    apply.textContent = 'Apply';
+
+    apply.addEventListener('click',() => {
+      applyTheme(theme.colors);
+      renderThemeControls();
+    });
+
+    const remove = document.createElement('button');
+    remove.className = 'tiny-button';
+    remove.textContent = 'Delete';
+
+    remove.addEventListener('click',() => {
+      if (confirm('Delete "'+theme.name+'"?')) {
+        savedThemes.splice(index,1);
+        localStorage.setItem(SAVED_THEMES_KEY,JSON.stringify(savedThemes));
+        renderSavedThemes();
+      }
+    });
+
+    actions.append(apply,remove);
+    row.append(name,actions);
+    container.append(row);
+  });
+}
+
+function openThemeEditor() {
+  renderThemeControls();
+  renderPresets();
+  renderSavedThemes();
+  updateThemePreview();
+
+  document.getElementById('themeOverlay').classList.add('open');
+}
+
+function saveNamedTheme() {
+  const input = document.getElementById('themeNameInput');
+  const name = input.value.trim();
+
+  if (!name) {
+    alert('Please give your theme a name.');
+    input.focus();
+    return;
+  }
+
+  savedThemes.push({
+    name:name.slice(0,40),
+    colors:{...currentTheme}
+  });
+
+  localStorage.setItem(SAVED_THEMES_KEY,JSON.stringify(savedThemes));
+
+  input.value = '';
+  renderSavedThemes();
+  alert('Your theme has been saved!');
+}
+
+function resetTheme() {
+  if (!confirm('Restore all original Nest colours?')) return;
+
+  applyTheme(defaultTheme);
+  renderThemeControls();
+}
+
+function randomizeTheme() {
+  if (!confirm('Randomize all theme colours?')) return;
+
+  const randomColour = () => {
+    const hue = Math.floor(Math.random()*360);
+    const saturation = 15+Math.floor(Math.random()*35);
+    const lightness = 30+Math.floor(Math.random()*55);
+
+    return hslToHex(hue,saturation,lightness);
+  };
+
+  const next = {};
+
+  Object.keys(defaultTheme).forEach(key => {
+    next[key] = randomColour();
+  });
+
+  applyTheme(next);
+  renderThemeControls();
+}
+
+function hslToHex(h,s,l) {
+  l /= 100;
+  const a = s*Math.min(l,1-l)/100;
+
+  const f = n => {
+    const k = (n+h/30)%12;
+    const color = l-a*Math.max(-1,Math.min(k-3,9-k,1));
+    return Math.round(255*color).toString(16).padStart(2,'0');
+  };
+
+  return '#'+f(0)+f(8)+f(4);
+}
+
+function exportTheme() {
+  const name = prompt('Name this exported theme:','My Nest Theme');
+  if (name === null) return;
+
+  const data = {
+    app:'NestTheme',
+    version:1,
+    name:name.trim() || 'My Nest Theme',
+    colors:currentTheme
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(data,null,2)],
+    {type:'application/json'}
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = (data.name.replace(/[^a-z0-9_-]/gi,'-') || 'nest-theme')+'.json';
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+function importTheme(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function() {
+    try {
+      const data = JSON.parse(reader.result);
+
+      if (!data || typeof data !== 'object' ||
+          !data.colors || typeof data.colors !== 'object') {
+        throw new Error('Invalid theme.');
+      }
+
+      if (data.app && data.app !== 'NestTheme') {
+        throw new Error('Not a Nest theme.');
+      }
+
+      const imported = validateTheme(data.colors);
+
+      const validCount = Object.keys(defaultTheme).filter(
+        key => /^#[0-9A-Fa-f]{6}$/.test(data.colors[key] || '')
+      ).length;
+
+      if (validCount < 3) {
+        throw new Error('Not enough valid colours.');
+      }
+
+      if (!confirm(
+        'Import "'+(data.name || file.name)+'"? This will change your current appearance, but will not affect your items.'
+      )) {
+        event.target.value = '';
+        return;
+      }
+
+      applyTheme(imported);
+      renderThemeControls();
+
+      alert('Theme imported successfully!');
+
+    } catch(error) {
+      alert('Could not import this theme. Please select a valid Plook theme JSON file.');
+    }
+
+    event.target.value = '';
+  };
+
+  reader.readAsText(file);
+}
+
+/* =================================
+   ITEM CREATION
+================================= */
+
+function openAdd(editId = null) {
+  const form = document.getElementById('itemForm');
+  form.reset();
+
+  editingItemId = editId;
+  const item = editId ? items.find(entry => entry.id === editId) : null;
+
+  if (item) {
+    document.getElementById('itemName').value = item.name || '';
+    document.getElementById('itemPrice').value = item.price ?? '';
+    document.getElementById('itemCategory').value = item.category || 'Other';
+    document.getElementById('itemOwned').checked = !!item.purchased;
+    document.getElementById('itemImage').value = item.image || '';
+    document.getElementById('itemLink').value = item.link || '';
+    document.getElementById('itemNotes').value = item.notes || '';
+    selectedColourIndex = Number.isInteger(item.colourIndex) ? item.colourIndex : 0;
+    selectedColour = currentTheme[BUBBLE_PALETTE_KEYS[selectedColourIndex]];
+
+    document.querySelector('#addOverlay h3').textContent = 'Edit item';
+    document.querySelector('#addOverlay .modal-subtitle').textContent = 'Update the details of this item.';
+    document.getElementById('submitItemButton').textContent = 'Save changes';
+  } else {
+    selectedColourIndex = 0;
+    selectedColour = currentTheme[BUBBLE_PALETTE_KEYS[0]];
+    document.querySelector('#addOverlay h3').textContent = 'Add to my Nest';
+    document.querySelector('#addOverlay .modal-subtitle').textContent = 'Add something to your home collection.';
+  }
+
+  updateColourSelection();
+  if (!item) updateSubmitLabel();
+
+  document.getElementById('addOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('itemName').focus(),50);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'addOverlay') editingItemId = null;
+}
+
+function outsideClose(event,id) {
+  if (event.target.id === id) closeModal(id);
+}
+
+document.querySelectorAll('.colour-choice').forEach(button => {
+  button.addEventListener('click',() => {
+    selectedColourIndex = Number(button.dataset.index);
+    selectedColour = currentTheme[BUBBLE_PALETTE_KEYS[selectedColourIndex]];
+    updateColourSelection();
+  });
+});
+
+function updateColourSelection() {
+  document.querySelectorAll('.colour-choice').forEach(button => {
+    button.classList.toggle(
+      'selected',
+      Number(button.dataset.index) === selectedColourIndex
+    );
+  });
+}
+
+document.getElementById('itemOwned').addEventListener('change',updateSubmitLabel);
+
+function updateSubmitLabel() {
+  if (editingItemId) {
+    document.getElementById('submitItemButton').textContent = 'Save changes';
+    return;
+  }
+
+  const alreadyOwned = document.getElementById('itemOwned').checked;
+  document.getElementById('submitItemButton').textContent =
+    alreadyOwned ? 'Add to my collection' : 'Add to wishlist';
+}
+
+function saveItem(event) {
+  event.preventDefault();
+
+  const name = document.getElementById('itemName').value.trim();
+  const price = Number(document.getElementById('itemPrice').value);
+
+  if (!name || !Number.isFinite(price) || price < 0) return;
+
+  const alreadyOwned = document.getElementById('itemOwned').checked;
+  const updatedFields = {
+    name,
+    price,
+    category:document.getElementById('itemCategory').value,
+    colour:currentTheme[BUBBLE_PALETTE_KEYS[selectedColourIndex]],
+    colourIndex:selectedColourIndex,
+    image:safeUrl(document.getElementById('itemImage').value.trim()),
+    link:safeUrl(document.getElementById('itemLink').value.trim()),
+    notes:document.getElementById('itemNotes').value.trim(),
+    purchased:alreadyOwned
+  };
+
+  if (editingItemId) {
+    const existing = items.find(item => item.id === editingItemId);
+    if (existing) Object.assign(existing, updatedFields);
+  } else {
+    items.push({
+      id:crypto.randomUUID(),
+      ...updatedFields
+    });
+  }
+
+  const wasEditing = !!editingItemId;
+  editingItemId = null;
+  persist();
+  closeModal('addOverlay');
+  closeModal('detailOverlay');
+  render();
+
+  if (!wasEditing && alreadyOwned) {
+    const colony = document.getElementById('haveColony');
+    const rect = colony.getBoundingClientRect();
+
+    makeRipple(
+      rect.left+rect.width/2,
+      rect.top+rect.height/2
+    );
+  }
+}
+
+/* =================================
+   BUBBLE LAYOUT
+================================= */
+
+function getBubbleSize(item) {
+  const prices = items.map(item => item.price);
+  const min = Math.min(...prices,0);
+  const max = Math.max(...prices,1);
+  const ratio = max === min ? .5 : (item.price-min)/(max-min);
+
+  return Math.round(70+ratio*105);
+}
+
+function positionsFor(list,width,height) {
+  const placed = [];
+  const padding = 8;
+
+  list.forEach((item,index) => {
+    const size = getBubbleSize(item);
+    const radius = size/2;
+    let best = null;
+
+    for (let attempt=0;attempt<850;attempt++) {
+      const angle = attempt*2.399963;
+      const distance = 5+Math.sqrt(attempt)*12;
+      const x = width/2+Math.cos(angle)*distance-radius;
+      const y = height/2+Math.sin(angle)*distance-radius;
+
+      const cx = Math.max(padding,Math.min(width-size-padding,x));
+      const cy = Math.max(padding,Math.min(height-size-padding,y));
+
+      let overlap = false;
+
+      for (const p of placed) {
+        const dx = cx+radius-(p.x+p.size/2);
+        const dy = cy+radius-(p.y+p.size/2);
+        const required = radius+p.size/2+5;
+
+        if (Math.hypot(dx,dy)<required) {
+          overlap = true;
+          break;
+        }
+      }
+
+      if (!overlap) {
+        best = {x:cx,y:cy,size};
+        break;
+      }
+    }
+
+    if (!best) {
+      let bestCandidate = null;
+      let leastOverlap = Infinity;
+
+      for (let attempt=0;attempt<1200;attempt++) {
+        const angle = attempt*2.399963;
+        const distance = 8+Math.sqrt(attempt)*9;
+        const x = width/2+Math.cos(angle)*distance-radius;
+        const y = height/2+Math.sin(angle)*distance-radius;
+
+        const cx = Math.max(padding,Math.min(width-size-padding,x));
+        const cy = Math.max(padding,Math.min(height-size-padding,y));
+
+        let overlap = 0;
+
+        for (const p of placed) {
+          const dx = cx+radius-(p.x+p.size/2);
+          const dy = cy+radius-(p.y+p.size/2);
+
+          overlap += Math.max(
+            0,
+            radius+p.size/2+5-Math.hypot(dx,dy)
+          );
+        }
+
+        if (overlap<leastOverlap) {
+          leastOverlap = overlap;
+          bestCandidate = {x:cx,y:cy,size};
+        }
+
+        if (overlap===0) break;
+      }
+
+      best = bestCandidate;
+    }
+
+    placed.push({...best,id:item.id});
+  });
+
+  return placed;
+}
+
+/* =================================
+   BUBBLE PHYSICS
+================================= */
+
+function enableBlobPhysics(colony) {
+  if (colony._stopPhysics) colony._stopPhysics();
+
+  const bubbles = [...colony.querySelectorAll('.bubble')];
+
+  let dragged = null;
+  let pointerOffset = {x:0,y:0};
+  let animationFrame = null;
+  let lastTime = 0;
+  let calmFrames = 0;
+
+  const gap = 5;
+  const padding = 5;
+
+  const PULL = 0.018;
+  const MAX_SPEED = 1.4;
+  const STOP_AFTER = 20;
+
+  colony._stopPhysics = () => {
+    if (animationFrame) cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  };
+
+  function clampBubble(bubble) {
+    const size = bubble.offsetWidth;
+
+    bubble._x = Math.max(
+      padding,
+      Math.min(colony.clientWidth-size-padding,bubble._x)
+    );
+
+    bubble._y = Math.max(
+      padding,
+      Math.min(colony.clientHeight-size-padding,bubble._y)
+    );
+  }
+
+  function updateBubble(bubble) {
+    bubble.style.left = bubble._x+'px';
+    bubble.style.top = bubble._y+'px';
+  }
+
+  function collide() {
+    for (let pass=0;pass<3;pass++) {
+      for (let i=0;i<bubbles.length;i++) {
+        for (let j=i+1;j<bubbles.length;j++) {
+          const a = bubbles[i];
+          const b = bubbles[j];
+
+          const ar = a.offsetWidth/2;
+          const br = b.offsetWidth/2;
+
+          const dx = (b._x+br)-(a._x+ar);
+          const dy = (b._y+br)-(a._y+ar);
+
+          const distance = Math.hypot(dx,dy) || .01;
+          const minimum = ar+br+gap;
+
+          if (distance<minimum) {
+            const overlap = minimum-distance;
+            const nx = dx/distance;
+            const ny = dy/distance;
+
+            if (a===dragged) {
+              b._x += nx*overlap;
+              b._y += ny*overlap;
+            } else if (b===dragged) {
+              a._x -= nx*overlap;
+              a._y -= ny*overlap;
+            } else {
+              a._x -= nx*overlap/2;
+              a._y -= ny*overlap/2;
+              b._x += nx*overlap/2;
+              b._y += ny*overlap/2;
+            }
+
+            clampBubble(a);
+            clampBubble(b);
+          }
+        }
+      }
+    }
+  }
+
+  function settle(time) {
+    if (!lastTime) lastTime = time;
+
+    const dt = Math.min((time-lastTime)/16.67,2);
+    lastTime = time;
+
+    const cx = colony.clientWidth/2;
+    const cy = colony.clientHeight/2;
+
+    bubbles.forEach(b => {
+      b._px = b._x;
+      b._py = b._y;
+    });
+
+    bubbles.forEach(bubble => {
+      if (bubble===dragged) return;
+
+      const size = bubble.offsetWidth;
+      const dx = (cx-size/2)-bubble._x;
+      const dy = (cy-size/2)-bubble._y;
+      const dist = Math.hypot(dx,dy);
+
+      if (dist<.5) return;
+
+      const speed = Math.min(MAX_SPEED,dist*PULL)*dt;
+
+      bubble._x += dx/dist*speed;
+      bubble._y += dy/dist*speed;
+
+      clampBubble(bubble);
+    });
+
+    collide();
+    bubbles.forEach(updateBubble);
+
+    let moved = 0;
+
+    bubbles.forEach(b => {
+      moved = Math.max(
+        moved,
+        Math.hypot(b._x-b._px,b._y-b._py)
+      );
+    });
+
+    calmFrames = moved<.05 ? calmFrames+1 : 0;
+
+    if (dragged || calmFrames<STOP_AFTER) {
+      animationFrame = requestAnimationFrame(settle);
+    } else {
+      animationFrame = null;
+      lastTime = 0;
+    }
+  }
+
+  function startSettling() {
+    if (animationFrame) cancelAnimationFrame(animationFrame);
+
+    lastTime = 0;
+    calmFrames = 0;
+    animationFrame = requestAnimationFrame(settle);
+  }
+
+  bubbles.forEach(bubble => {
+    bubble._x = parseFloat(bubble.style.left) || 0;
+    bubble._y = parseFloat(bubble.style.top) || 0;
+
+    let moved = false;
+
+    bubble.addEventListener('pointerdown',event => {
+      if (event.button!==0) return;
+
+      dragged = bubble;
+      moved = false;
+
+      bubble.classList.add('dragging');
+      bubble.setPointerCapture(event.pointerId);
+
+      const rect = bubble.getBoundingClientRect();
+
+      pointerOffset.x = event.clientX-rect.left;
+      pointerOffset.y = event.clientY-rect.top;
+
+      if (!animationFrame) {
+        lastTime = 0;
+        calmFrames = 0;
+        animationFrame = requestAnimationFrame(settle);
+      }
+
+      event.preventDefault();
+    });
+
+    bubble.addEventListener('pointermove',event => {
+      if (dragged!==bubble) return;
+
+      const rect = colony.getBoundingClientRect();
+
+      const newX = event.clientX-rect.left-pointerOffset.x;
+      const newY = event.clientY-rect.top-pointerOffset.y;
+
+      if (
+        Math.abs(newX-bubble._x)>2 ||
+        Math.abs(newY-bubble._y)>2
+      ) {
+        moved = true;
+      }
+
+      bubble._x = newX;
+      bubble._y = newY;
+
+      clampBubble(bubble);
+      collide();
+      bubbles.forEach(updateBubble);
+    });
+
+    function release() {
+      if (dragged!==bubble) return;
+
+      dragged = null;
+      bubble.classList.remove('dragging');
+
+      if (moved) {
+        bubble._suppressClick = true;
+
+        setTimeout(() => {
+          bubble._suppressClick = false;
+        },250);
+      }
+
+      startSettling();
+    }
+
+    bubble.addEventListener('pointerup',release);
+    bubble.addEventListener('pointercancel',release);
+
+    bubble.addEventListener('click',event => {
+      if (bubble._suppressClick) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    },true);
+  });
+
+  startSettling();
+}
+
+/* =================================
+   RENDERING
+================================= */
+
+function fitBubbleText(nameElement,priceElement,contentElement,bubbleSize,itemName) {
+  const nameLength = [...String(itemName || '')].length;
+  const baseSize = Math.min(14, Math.max(8, bubbleSize * 0.115));
+
+  // Estimate wrapped lines, then shrink both name and price together until
+  // the text block fits comfortably inside the circular bubble.
+  const contentWidth = bubbleSize * 0.78;
+  const availableHeight = bubbleSize * 0.68;
+  let fontSize = baseSize;
+
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const charsPerLine = Math.max(3, contentWidth / (fontSize * 0.56));
+    const estimatedLines = Math.max(1, Math.ceil(nameLength / charsPerLine));
+    const nameHeight = estimatedLines * fontSize * 1.08;
+    const priceFontSize = Math.max(6, fontSize * 0.78);
+    const priceHeight = priceFontSize * 1.05;
+    const gap = fontSize * 0.28;
+
+    if (nameHeight + priceHeight + gap <= availableHeight || fontSize <= 12) break;
+    fontSize *= 0.90;
+  }
+
+  fontSize = Math.max(12, fontSize);
+  nameElement.style.fontSize = `${fontSize}px`;
+  nameElement.style.lineHeight = '1.08';
+  priceElement.style.fontSize = `${Math.max(6, fontSize * 0.78)}px`;
+  priceElement.style.marginTop = `${fontSize * 0.28}px`;
+  contentElement.style.maxHeight = '86%';
+}
+
+function renderZone(list,colonyId,emptyId) {
+  const colony = document.getElementById(colonyId);
+
+  if (colony._stopPhysics) colony._stopPhysics();
+
+  colony.querySelectorAll('.bubble').forEach(el => el.remove());
+
+  const empty = document.getElementById(emptyId);
+  empty.style.display = list.length ? 'none' : 'flex';
+
+  const width = colony.clientWidth || 500;
+  const height = colony.clientHeight || 520;
+
+  const positions = positionsFor(list,width,height);
+
+  list.forEach((item,index) => {
+    const pos = positions[index];
+
+    const bubble = document.createElement('button');
+    bubble.type = 'button';
+    bubble.className = 'bubble'+(item.image ? ' has-image' : '');
+    bubble.dataset.id = item.id;
+
+    bubble.style.width = pos.size+'px';
+    bubble.style.height = pos.size+'px';
+    bubble.style.left = pos.x+'px';
+    bubble.style.top = pos.y+'px';
+    bubble.style.setProperty('--bubble-colour',currentTheme[BUBBLE_PALETTE_KEYS[item.colourIndex ?? 0]]);
+    const tintOpacity = currentTheme.bubbleOpacity / 100;
+    bubble.style.setProperty('--bubble-tint-opacity',String(tintOpacity));
+    bubble.style.setProperty('--bubble-image-opacity',tintOpacity === 0 ? '1' : '.35');
+    bubble.style.setProperty('--bubble-image-hover-opacity',tintOpacity === 0 ? '1' : '.48');
+    bubble.style.setProperty('--bubble-image-blend',tintOpacity === 0 ? 'normal' : 'multiply');
+
+    if (item.image) {
+      bubble.style.setProperty(
+        '--bubble-image',
+        `url("${item.image.replace(/["\\]/g,'')}")`
+      );
+    }
+
+    bubble.style.animationDelay = `${(index%7)*-.45}s`;
+    bubble.setAttribute('aria-label',`${item.name}, ${money(item.price)}`);
+
+    const content = document.createElement('span');
+    content.className = 'bubble-content';
+
+    const name = document.createElement('span');
+    name.className = 'bubble-name';
+    name.textContent = item.name;
+
+    const price = document.createElement('span');
+    price.className = 'bubble-price';
+    price.textContent = money(item.price);
+
+    content.append(name,price);
+    fitBubbleText(name,price,content,pos.size,item.name);
+    bubble.append(content);
+
+    bubble.addEventListener('click',() => {
+      if (bubble._suppressClick) return;
+      openDetails(item.id);
+    });
+
+    colony.append(bubble);
+  });
+
+  enableBlobPhysics(colony);
+}
+
+function render() {
+  const wanted = items.filter(item => !item.purchased);
+  const owned = items.filter(item => item.purchased);
+
+  renderZone(wanted,'wantColony','wantEmpty');
+  renderZone(owned,'haveColony','haveEmpty');
+
+  const wantedTotal = wanted.reduce((sum,item) => sum+item.price,0);
+  const ownedTotal = owned.reduce((sum,item) => sum+item.price,0);
+
+  document.getElementById('wishlistCount').textContent = wanted.length;
+  document.getElementById('ownedCount').textContent = owned.length;
+
+  document.getElementById('wishlistValue').textContent = money(wantedTotal);
+  document.getElementById('ownedValue').textContent = money(ownedTotal);
+
+  document.getElementById('wantTotal').textContent =
+    `${wanted.length} items · ${money(wantedTotal)}`;
+
+  document.getElementById('haveTotal').textContent =
+    `${owned.length} items · ${money(ownedTotal)}`;
+
+  document.getElementById('homeNetWorth').textContent =
+    money(ownedTotal+wantedTotal);
+}
+
+/* =================================
+   ITEM DETAILS
+================================= */
+
+function openDetails(id) {
+  const item = items.find(item => item.id===id);
+  if (!item) return;
+
+  const content = document.getElementById('detailContent');
+  content.replaceChildren();
+
+  const title = document.createElement('h3');
+  title.textContent = item.name;
+
+  const category = document.createElement('div');
+  category.className = 'modal-subtitle';
+  category.textContent = item.category;
+
+  const price = document.createElement('div');
+  price.className = 'detail-price';
+  price.textContent = money(item.price);
+
+  content.append(title,category,price);
+
+  if (item.notes) {
+    const notes = document.createElement('div');
+    notes.className = 'detail-notes';
+    notes.textContent = item.notes;
+    content.append(notes);
+  }
+
+  if (item.link) {
+    const link = document.createElement('a');
+
+    link.className = 'listing-link';
+    link.href = item.link;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'View product listing ↗';
+
+    content.append(link);
+  }
+
+  const purchase = document.createElement('button');
+  purchase.className = 'purchase-button';
+
+  purchase.textContent = item.purchased
+    ? 'Move back to wishlist'
+    : 'I bought this!';
+
+  purchase.addEventListener('click',() => {
+    closeModal('detailOverlay');
+
+    if (item.purchased) moveBack(item.id);
+    else purchaseItem(item.id);
+  });
+
+  content.append(purchase);
+
+  const actions = document.createElement('div');
+  actions.className = 'modal-actions';
+
+  const edit = document.createElement('button');
+  edit.className = 'secondary';
+  edit.textContent = 'Edit';
+
+  edit.addEventListener('click',() => {
+    closeModal('detailOverlay');
+    openAdd(item.id);
+  });
+
+  const close = document.createElement('button');
+  close.className = 'secondary';
+  close.textContent = 'Close';
+
+  close.addEventListener('click',() => closeModal('detailOverlay'));
+
+  const remove = document.createElement('button');
+  remove.className = 'danger';
+  remove.textContent = 'Remove';
+
+  remove.addEventListener('click',() => {
+    if (confirm('Remove this item from Plook?')) {
+      items = items.filter(entry => entry.id!==item.id);
+      persist();
+      closeModal('detailOverlay');
+      render();
+    }
+  });
+
+  actions.append(edit,close,remove);
+  content.append(actions);
+
+  document.getElementById('detailOverlay').classList.add('open');
+}
+
+/* =================================
+   ANIMATIONS AND PURCHASING
+================================= */
+
+function makeRipple(x,y) {
+  const ripple = document.createElement('div');
+  ripple.className = 'ripple';
+  ripple.style.left = (x-5)+'px';
+  ripple.style.top = (y-5)+'px';
+
+  document.body.append(ripple);
+
+  setTimeout(() => ripple.remove(),900);
+}
+
+function purchaseItem(id) {
+  const item = items.find(entry => entry.id===id);
+  if (!item || item.purchased) return;
+
+  const bubble = document.querySelector(
+    `#wantColony .bubble[data-id="${CSS.escape(id)}"]`
+  );
+
+  const target = document.getElementById('haveColony');
+
+  if (!bubble || !target) {
+    item.purchased = true;
+    persist();
+    render();
+    return;
+  }
+
+  const start = bubble.getBoundingClientRect();
+  const endZone = target.getBoundingClientRect();
+
+  const endX = endZone.left+endZone.width/2;
+  const endY = endZone.top+endZone.height/2;
+
+  makeRipple(
+    start.left+start.width/2,
+    start.top+start.height/2
+  );
+
+  const travelling = bubble.cloneNode(true);
+
+  travelling.classList.add('traveling');
+  travelling.style.left = start.left+'px';
+  travelling.style.top = start.top+'px';
+  travelling.style.width = start.width+'px';
+  travelling.style.height = start.height+'px';
+  travelling.style.margin = '0';
+
+  document.body.append(travelling);
+  bubble.style.visibility = 'hidden';
+
+  requestAnimationFrame(() => {
+    travelling.style.transition =
+      'left .85s cubic-bezier(.2,.8,.2,1), top .85s cubic-bezier(.2,.8,.2,1), transform .85s ease';
+
+    travelling.style.left = (endX-start.width/2)+'px';
+    travelling.style.top = (endY-start.height/2)+'px';
+    travelling.style.transform = 'scale(.7) rotate(15deg)';
+  });
+
+  setTimeout(() => {
+    travelling.remove();
+
+    item.purchased = true;
+    persist();
+    render();
+
+    makeRipple(endX,endY);
+  },900);
+}
+
+function moveBack(id) {
+  const item = items.find(entry => entry.id===id);
+  if (!item || !item.purchased) return;
+
+  item.purchased = false;
+  persist();
+  render();
+}
+
+/* =================================
+   REGISTRY BACKUPS
+================================= */
+
+function exportBackup() {
+  const backup = {
+    app:'Nest',
+    version:1,
+    exportedAt:new Date().toISOString(),
+    items:items
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(backup,null,2)],
+    {type:'application/json'}
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'nest-backup-'+
+    new Date().toISOString().slice(0,10)+'.json';
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+
+function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function() {
+    try {
+      const backup = JSON.parse(reader.result);
+
+      if (!backup || backup.app!=='Nest' || !Array.isArray(backup.items)) {
+        throw new Error('Invalid backup file.');
+      }
+
+      const validItems = backup.items.map(item => {
+        if (!item || typeof item!=='object') {
+          throw new Error('Invalid item.');
+        }
+
+        if (
+          typeof item.name!=='string' ||
+          !Number.isFinite(Number(item.price)) ||
+          Number(item.price)<0
+        ) {
+          throw new Error('Invalid item details.');
+        }
+
+        return {
+          id:String(item.id || crypto.randomUUID()),
+          name:item.name.slice(0,55),
+          price:Number(item.price),
+          category:String(item.category || 'Other'),
+          colour:safeColour(item.colour,currentTheme.bubbleSage),
+          colourIndex:Number.isInteger(Number(item.colourIndex)) && Number(item.colourIndex)>=0 && Number(item.colourIndex)<5
+            ? Number(item.colourIndex)
+            : Math.max(0,BUBBLE_PALETTE_KEYS.findIndex(key => currentTheme[key].toUpperCase() === String(item.colour || '').toUpperCase())),
+          image:safeUrl(item.image),
+          link:safeUrl(item.link),
+          notes:String(item.notes || ''),
+          purchased:Boolean(item.purchased)
+        };
+      });
+
+      if (!confirm(
+        `Import ${validItems.length} items? This will replace your current Plook collection.`
+      )) {
+        event.target.value = '';
+        return;
+      }
+
+      items = validItems;
+      items.forEach(item => { item.colour = currentTheme[BUBBLE_PALETTE_KEYS[item.colourIndex]]; });
+      persist();
+      render();
+
+      alert('Your Plook backup has been restored!');
+
+    } catch(error) {
+      alert('Could not import this backup. Please select a valid Plook backup file.');
+    }
+
+    event.target.value = '';
+  };
+
+  reader.readAsText(file);
+}
+
+/* =================================
+   RESIZE AND KEYBOARD
+================================= */
+
+window.addEventListener('resize',() => {
+  clearTimeout(window._nestResize);
+  window._nestResize = setTimeout(render,150);
+});
+
+document.addEventListener('keydown',event => {
+  if (event.key==='Escape') {
+    closeModal('addOverlay');
+    closeModal('detailOverlay');
+    closeModal('themeOverlay');
+  }
+});
+
+/* =================================
+   STARTUP
+================================= */
+
+applyTheme(currentTheme,false);
+render();
+
+</script>
+
+</body>
+</html>
