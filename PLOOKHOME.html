@@ -1285,9 +1285,9 @@ function applyTheme(colors,save=true) {
     body {
       background-color:${t.page} !important;
       background-image:${t.pageImage ? `url(${JSON.stringify(t.pageImage)})` : 'none'} !important;
-      background-size:cover !important;
-      background-position:center !important;
-      background-repeat:no-repeat !important;
+background-size: auto;
+background-position: top left;
+background-repeat: repeat;
       background-attachment:fixed !important;
       color:${t.ink} !important;
     }
