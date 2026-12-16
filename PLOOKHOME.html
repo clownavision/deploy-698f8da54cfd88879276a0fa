@@ -1937,13 +1937,13 @@ function hslToHex(h,s,l) {
 }
 
 function exportTheme() {
-  const name = prompt('Name this exported theme:','My Nest Theme');
+  const name = prompt('Name this exported theme:','My Plook Theme');
   if (name === null) return;
 
   const data = {
     app:'NestTheme',
     version:1,
-    name:name.trim() || 'My Nest Theme',
+    name:name.trim() || 'My Plook Theme',
     colors:currentTheme
   };
 
