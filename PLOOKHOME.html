@@ -928,9 +928,9 @@ footer strong {
    STORAGE AND INITIALIZATION
 ================================= */
 
-const STORAGE_KEY = 'nest-registry-v2';
-const THEME_KEY = 'nest-custom-theme-v1';
-const SAVED_THEMES_KEY = 'nest-saved-themes-v1';
+const STORAGE_KEY = 'plook-registry-v2';
+const THEME_KEY = 'plook-custom-theme-v1';
+const SAVED_THEMES_KEY = 'plook-saved-themes-v1';
 
 let items = [];
 let selectedColour = '#B7C9B0';
@@ -1886,7 +1886,7 @@ function saveNamedTheme() {
 }
 
 function resetTheme() {
-  if (!confirm('Restore all original Nest colours?')) return;
+  if (!confirm('Restore all original Plook colours?')) return;
 
   applyTheme(defaultTheme);
   renderThemeControls();
@@ -1941,7 +1941,7 @@ function exportTheme() {
   if (name === null) return;
 
   const data = {
-    app:'NestTheme',
+    app:'PlookTheme',
     version:1,
     name:name.trim() || 'My Plook Theme',
     colors:currentTheme
@@ -1956,7 +1956,7 @@ function exportTheme() {
   const link = document.createElement('a');
 
   link.href = url;
-  link.download = (data.name.replace(/[^a-z0-9_-]/gi,'-') || 'nest-theme')+'.json';
+  link.download = (data.name.replace(/[^a-z0-9_-]/gi,'-') || 'plook-theme')+'.json';
 
   document.body.appendChild(link);
   link.click();
@@ -1980,8 +1980,8 @@ function importTheme(event) {
         throw new Error('Invalid theme.');
       }
 
-      if (data.app && data.app !== 'NestTheme') {
-        throw new Error('Not a Nest theme.');
+      if (data.app && data.app !== 'PlookTheme') {
+        throw new Error('Not a Plook theme.');
       }
 
       const imported = validateTheme(data.colors);
@@ -2044,8 +2044,8 @@ function openAdd(editId = null) {
   } else {
     selectedColourIndex = 0;
     selectedColour = currentTheme[BUBBLE_PALETTE_KEYS[0]];
-    document.querySelector('#addOverlay h3').textContent = 'Add to my Nest';
-    document.querySelector('#addOverlay .modal-subtitle').textContent = 'Add something to your home collection.';
+    document.querySelector('#addOverlay h3').textContent = 'Add to my Plook';
+    document.querySelector('#addOverlay .modal-subtitle').textContent = 'Add something to your collection.';
   }
 
   updateColourSelection();
@@ -2790,7 +2790,7 @@ function moveBack(id) {
 
 function exportBackup() {
   const backup = {
-    app:'Nest',
+    app:'Plook',
     version:1,
     exportedAt:new Date().toISOString(),
     items:items
@@ -2805,7 +2805,7 @@ function exportBackup() {
   const link = document.createElement('a');
 
   link.href = url;
-  link.download = 'nest-backup-'+
+  link.download = 'plook-backup-'+
     new Date().toISOString().slice(0,10)+'.json';
 
   document.body.appendChild(link);
@@ -2825,7 +2825,7 @@ function importBackup(event) {
     try {
       const backup = JSON.parse(reader.result);
 
-      if (!backup || backup.app!=='Nest' || !Array.isArray(backup.items)) {
+      if (!backup || backup.app!=='Plook' || !Array.isArray(backup.items)) {
         throw new Error('Invalid backup file.');
       }
 
@@ -2887,8 +2887,8 @@ function importBackup(event) {
 ================================= */
 
 window.addEventListener('resize',() => {
-  clearTimeout(window._nestResize);
-  window._nestResize = setTimeout(render,150);
+  clearTimeout(window._plookResize);
+  window._plookResize = setTimeout(render,150);
 });
 
 document.addEventListener('keydown',event => {
