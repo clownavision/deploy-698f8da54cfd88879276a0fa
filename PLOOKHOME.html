@@ -944,6 +944,11 @@ const defaultTheme = {
   page:'#F7F6F1',
   want:'#F4F1E9',
   have:'#EFF2EB',
+  pageImage:'',
+  wantImage:'',
+  haveImage:'',
+  modalImage:'',
+  inputImage:'',
   modal:'#FBFAF6',
   input:'#FFFFFF',
   border:'#E5E3DB',
@@ -1123,7 +1128,7 @@ const presets = [
     name:'Midnight',
     colors:{
       ...defaultTheme,
-      page:'#191D2A',want:'#22283A',have:'#202B32',
+      page:'#191D2A',want:'#22283A',have:'#202B32', 
       modal:'#292F40',input:'#1D2333',border:'#41485B',
       fieldBorder:'#4A5268',ink:'#E1E5F4',muted:'#9BA6C0',
       zoneMuted:'#9BA6C0',empty:'#7F8AA6',
@@ -1224,7 +1229,9 @@ function validateTheme(colors) {
   const result = {...defaultTheme};
 
   Object.keys(defaultTheme).forEach(key => {
-    if (key === 'bubbleOpacity') {
+    if (key.endsWith('Image')) {
+      result[key] = safeUrl(colors[key]);
+    } else if (key === 'bubbleOpacity') {
       const opacity = Number(colors[key]);
       result[key] = Number.isFinite(opacity) ? Math.max(0,Math.min(100,opacity)) : defaultTheme[key];
     } else if (key === 'bubbleBorderWidth') {
@@ -1276,11 +1283,58 @@ function applyTheme(colors,save=true) {
 
   const css = `
     body {
-      background:${t.page} !important;
+      background-color:${t.page} !important;
+      background-image:${t.pageImage ? `url(${JSON.stringify(t.pageImage)})` : 'none'} !important;
+      background-size:cover !important;
+      background-position:center !important;
+      background-repeat:no-repeat !important;
+      background-attachment:fixed !important;
       color:${t.ink} !important;
     }
 
-    header { background:${t.page} !important; }
+    header {
+      background-color:${t.page} !important;
+      background-image:${t.pageImage ? `url(${JSON.stringify(t.pageImage)})` : 'none'} !important;
+      background-size:cover !important;
+      background-position:center !important;
+    }
+
+    .zone:first-child {
+      background-color:${t.want} !important;
+      background-image:${t.wantImage ? `url(${JSON.stringify(t.wantImage)})` : 'none'} !important;
+      background-size:cover !important;
+      background-position:center !important;
+      background-repeat:no-repeat !important;
+      border-color:${t.border} !important;
+    }
+
+    .zone:last-child {
+      background-color:${t.have} !important;
+      background-image:${t.haveImage ? `url(${JSON.stringify(t.haveImage)})` : 'none'} !important;
+      background-size:cover !important;
+      background-position:center !important;
+      background-repeat:no-repeat !important;
+    }
+
+    .modal {
+      background-color:${t.modal} !important;
+      background-image:${t.modalImage ? `url(${JSON.stringify(t.modalImage)})` : 'none'} !important;
+      background-size:cover !important;
+      background-position:center !important;
+      background-repeat:no-repeat !important;
+      color:${t.ink} !important;
+      box-shadow:0 20px 60px ${t.shadow}30 !important;
+    }
+
+    .field input,.field select,.field textarea {
+      background-color:${t.input} !important;
+      background-image:${t.inputImage ? `url(${JSON.stringify(t.inputImage)})` : 'none'} !important;
+      background-size:cover !important;
+      background-position:center !important;
+      background-repeat:no-repeat !important;
+      color:${t.ink} !important;
+      border-color:${t.fieldBorder} !important;
+    }
 
     .logo,.zone-heading h2 { color:${t.ink} !important; }
 
@@ -1295,12 +1349,6 @@ function applyTheme(colors,save=true) {
       border-color:${t.border} !important;
     }
 
-    .zone:first-child {
-      background:${t.want} !important;
-      border-color:${t.border} !important;
-    }
-
-    .zone:last-child { background:${t.have} !important; }
 
     .empty { color:${t.empty} !important; }
 
@@ -1333,19 +1381,7 @@ function applyTheme(colors,save=true) {
 
     .field label { color:${t.fieldLabel} !important; }
 
-    .field input,.field select,.field textarea {
-      background:${t.input} !important;
-      color:${t.ink} !important;
-      border-color:${t.fieldBorder} !important;
-    }
 
-    .field input::placeholder,.field textarea::placeholder {
-      color:${t.placeholder} !important;
-    }
-
-    .field input:focus,.field select:focus,.field textarea:focus {
-      border-color:${t.primary} !important;
-    }
 
     .owned-choice {
       background:${t.ownedBg} !important;
@@ -1507,7 +1543,12 @@ function updateThemePreview() {
 
   if (!preview) return;
 
-  preview.style.background = t.page;
+  preview.style.backgroundColor = t.page;
+  preview.style.backgroundImage = t.pageImage
+    ? `url(${JSON.stringify(t.pageImage)})`
+    : 'none';
+  preview.style.backgroundSize = 'cover';
+  preview.style.backgroundPosition = 'center';
   preview.style.color = t.ink;
   preview.style.borderColor = t.border;
 
@@ -1583,6 +1624,47 @@ function renderThemeControls() {
 
       row.append(color,hex);
       wrapper.append(heading,row);
+
+      // Optional background image URL for background colour controls
+      const imageKeys = {
+        page:'pageImage',
+        want:'wantImage',
+        have:'haveImage',
+        modal:'modalImage',
+        input:'inputImage'
+      };
+
+      if (imageKeys[key]) {
+        const imageLabel = document.createElement('label');
+        imageLabel.textContent = 'Background image URL (optional)';
+        imageLabel.style.marginTop = '5px';
+
+        const imageInput = document.createElement('input');
+        imageInput.type = 'url';
+        imageInput.className = 'theme-hex-input';
+        imageInput.placeholder = 'https://example.com/image.jpg';
+        imageInput.value = currentTheme[imageKeys[key]] || '';
+        imageInput.style.width = '100%';
+        imageInput.style.boxSizing = 'border-box';
+
+        imageInput.addEventListener('change',() => {
+          const url = imageInput.value.trim();
+
+          if (url && !safeUrl(url)) {
+            alert('Please enter a valid image URL beginning with https:// or http://');
+            imageInput.value = currentTheme[imageKeys[key]] || '';
+            return;
+          }
+
+          applyTheme({
+            ...currentTheme,
+            [imageKeys[key]]:safeUrl(url)
+          });
+        });
+
+        wrapper.append(imageLabel,imageInput);
+      }
+
       container.append(wrapper);
     });
 
@@ -1821,10 +1903,20 @@ function randomizeTheme() {
     return hslToHex(hue,saturation,lightness);
   };
 
-  const next = {};
+  const next = {...currentTheme};
 
   Object.keys(defaultTheme).forEach(key => {
-    next[key] = randomColour();
+    if (key.endsWith('Image')) {
+      next[key] = '';
+    } else if (key === 'bubbleOpacity') {
+      next[key] = 100;
+    } else if (key === 'bubbleBorderWidth') {
+      next[key] = 0;
+    } else if (key === 'bubbleBorderStyle') {
+      next[key] = 'solid';
+    } else {
+      next[key] = randomColour();
+    }
   });
 
   applyTheme(next);
