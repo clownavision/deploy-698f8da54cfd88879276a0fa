@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Plook — Wishlist Organizer</title>
+<title>plook — wishlist organizer</title>
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
@@ -704,7 +704,8 @@ footer strong {
   }
   .colony { height:350px; }
   .zone-heading h2 { font-size:25px; }
-  .bubble-name { font-size:12px; }
+  .bubble-name { font-size:10px; }
+  .bubble-price { font-size:8px; }
   .theme-grid { grid-template-columns:1fr; }
   .theme-presets { grid-template-columns:repeat(2,1fr); }
 }
@@ -2060,7 +2061,13 @@ function getBubbleSize(item) {
   const max = Math.max(...prices,1);
   const ratio = max === min ? .5 : (item.price-min)/(max-min);
 
-  return Math.round(70+ratio*105);
+  const isMobile = window.matchMedia('(max-width: 650px)').matches;
+
+  if (isMobile) {
+    return Math.round(48 + ratio * 42);
+  }
+
+  return Math.round(70 + ratio * 105);
 }
 
 function positionsFor(list,width,height) {
